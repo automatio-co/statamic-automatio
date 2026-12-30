@@ -1,0 +1,48 @@
+name: Tests
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    name: Statamic
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { statamic: "^6.0", php: "8.4" }
+          - { statamic: "^5.0", php: "8.3" }
+    env:
+      AUTOMATIO_BASE_URL: http://127.0.0.1:8099/api/v1
+      PHP_CLI_SERVER_WORKERS: 6
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: gd, mbstring, dom, json, curl, intl, mysqli, pdo_mysql, zip, fileinfo
+          coverage: none
+      - run: git clone --depth 1 https://github.com/automatio-co/automatio-php
+      - name: The panel files are the ones of the PHP client
+        run: for f in desk.js desk.css; do diff automatio-php/resources/$f resources/dist/$f; done
+      - name: Statamic with the plugin
+        run: |
+          W=$GITHUB_WORKSPACE
+          composer create-project --no-interaction --no-progress statamic/statamic /tmp/site "${{ matrix.statamic }}"
+          cd /tmp/site
+          composer config repositories.client '{"type":"path","url":"'$W'/automatio-php","options":{"versions":{"automatio/automatio-php":"1.1.0"}}}'
+          composer config repositories.plugin '{"type":"path","url":"'$W'","options":{"versions":{"automatio/statamic-automatio":"1.0.0"}}}'
+          composer require --no-interaction --no-progress automatio/statamic-automatio:1.0.0
+          sh $W/test/setup.sh
+          cd public
+          node $W/automatio-php/testing/fake-api.mjs 8099 &
+          php -S 127.0.0.1:8080 -t . ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > /tmp/server.log 2>&1 &
+      - run: npm install --no-save playwright && npx playwright install --with-deps chromium
+      - run: mkdir -p shots && node test/e2e.mjs
+      - if: always()
+        run: grep -vE 'Accepted|Closing| \[(200|301|302|303|304)\]' /tmp/server.log | tail -30
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-${{ matrix.php }}
+          path: shots
