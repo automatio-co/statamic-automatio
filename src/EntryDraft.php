@@ -39,6 +39,7 @@ class EntryDraft
         // {{ }} in an answer as text.
         $html = preg_replace('/\{(?=\{)/', "{\u{200B}", $html);
         $markdown = preg_replace('/\{(?=\{)/', "{\u{200B}", $markdown);
+        $title = preg_replace('/\{(?=\{)/', "{\u{200B}", $title);
         $type = $field->fieldtype();
         $content = match (true) {
             $type instanceof Bard && ! $type->config('save_html') => (new Augmentor($type))->renderHtmlToProsemirror($html)['content'] ?? [],
