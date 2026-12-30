@@ -4,6 +4,7 @@ namespace Automatio\Statamic;
 
 use Statamic\Facades\Utility;
 use Statamic\Providers\AddonServiceProvider;
+use Statamic\Statamic;
 
 class ServiceProvider extends AddonServiceProvider
 {
@@ -27,7 +28,7 @@ class ServiceProvider extends AddonServiceProvider
                 ->navTitle('Research')
                 ->icon('magnifying-glass')
                 ->description('Research a question, write a draft or check a text with the Automatio agent')
-                ->view('automatio::panel', fn () => ['draft' => (bool) config('statamic-automatio.collection')])
+                ->view(version_compare(Statamic::version(), '6', '<') ? 'automatio::page' : 'automatio::panel', fn () => ['draft' => (bool) config('statamic-automatio.collection')])
                 ->routes(function ($router) {
                     $router->post('desk', DeskController::class)->name('desk');
                 });

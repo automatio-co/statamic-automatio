@@ -1,10 +1,11 @@
-/* The Control Panel loads its pages without a page load, so the panel starts when it appears. */
+/* The Control Panel draws its pages with Vue: the panel starts when it appears, and again on a copy that Vue made of it. */
 (function () {
   "use strict";
-  function start() {
-    window.AutomatioDesk.all();
-  }
-  new MutationObserver(function (changes) {
-    if (changes.some(function (change) { return change.addedNodes.length > 0; }) && document.querySelector(".automatio-section:not(.automatio-desk)")) start();
+  new MutationObserver(function () {
+    document.querySelectorAll(".automatio-section").forEach(function (panel) {
+      if (panel.automatioDesk) return;
+      panel.textContent = "";
+      window.AutomatioDesk.start(panel);
+    });
   }).observe(document.documentElement, { childList: true, subtree: true });
 })();

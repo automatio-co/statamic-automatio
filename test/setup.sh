@@ -27,7 +27,7 @@ reader:
 Y
 printf 'AUTOMATIO_API_KEY=test-key\nAUTOMATIO_COLLECTION=articles\n' >> .env
 sed -i 's/^STATAMIC_PRO_ENABLED=.*/STATAMIC_PRO_ENABLED=true/' .env
-php please make:user boss@example.com --super --password=Test-password-1 --name=Boss --no-interaction
-php please make:user reader@example.com --password=Test-password-1 --name=Reader --no-interaction
-printf 'roles:\n  - reader\n' >> users/reader@example.com.yaml
+# Statamic hashes the password of such a file when it reads it.
+printf 'name: Boss\nsuper: true\npassword: Test-password-1\n' > users/boss@example.com.yaml
+printf 'name: Reader\npassword: Test-password-1\nroles:\n  - reader\n' > users/reader@example.com.yaml
 php please stache:clear
