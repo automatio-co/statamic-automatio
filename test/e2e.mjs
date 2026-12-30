@@ -1,7 +1,8 @@
 // Works the addon in a real Statamic with a real browser. See .github/workflows/tests.yml.
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
-import { checkDesk } from "../automatio-php/testing/desk-check.mjs";
+import { checkDesk, saveTemplateDraft } from "../automatio-php/testing/desk-check.mjs";
+import { readdirSync, readFileSync } from "node:fs";
 
 const base = process.env.SITE ?? "http://127.0.0.1:8080";
 const browser = await chromium.launch();
@@ -38,6 +39,12 @@ try {
   await page.getByRole("link", { name: "Research" }).first().click();
   await page.locator(".automatio-desk__text").waitFor();
   const saved = await checkDesk(page, { shot: "shots/panel.png" });
+  // A field can run Antlers, so no saved text holds two braces in a row.
+  await saveTemplateDraft(page);
+  const folder = "/tmp/site/content/collections/articles";
+  const stored = readdirSync(folder).map((name) => readFileSync(`${folder}/${name}`, "utf8")).find((text) => text.includes("Marks:"));
+  assert.ok(stored.includes("7*7"), stored);
+  assert.ok(!stored.includes("{{"), `Antlers would run: ${stored}`);
   assert.match(saved.message, /Saved as a draft/);
   const mine = await token(page);
   assert.match((await post(page, mine))[1], /for examples/);

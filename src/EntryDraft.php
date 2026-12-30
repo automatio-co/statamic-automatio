@@ -35,6 +35,10 @@ class EntryDraft
         if (! $field) {
             throw new AutomatioException("The entries of this collection have no field {$name}. Check AUTOMATIO_FIELD.", 400);
         }
+        // A field can run Antlers in its content. A zero width space between two braces keeps
+        // {{ }} in an answer as text.
+        $html = preg_replace('/\{(?=\{)/', "{\u{200B}", $html);
+        $markdown = preg_replace('/\{(?=\{)/', "{\u{200B}", $markdown);
         $type = $field->fieldtype();
         $content = match (true) {
             $type instanceof Bard && ! $type->config('save_html') => (new Augmentor($type))->renderHtmlToProsemirror($html)['content'] ?? [],
